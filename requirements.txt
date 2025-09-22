@@ -1,0 +1,16 @@
+# Temel paketler
+pandas
+pyarrow
+scikit-learn
+streamlit
+psutil
+pytest
+numpy
+plotly
+requests
+openpyxl
+
+# GPU paketleri (manuel kurulum gerekli)
+# torch --index-url https://download.pytorch.org/whl/cu121
+# faiss-gpu (conda ile)
+# pynvml
