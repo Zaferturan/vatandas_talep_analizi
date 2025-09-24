@@ -31,15 +31,36 @@ class CategoryLabeler:
         # OpenAI ayarları
         self.openai_api_key = None
         
-        # Türkçe prompt template'leri
+        # Türkçe prompt template'leri - Vatandaş dili spesifik kategoriler için optimize edildi
         self.category_prompt_template = """
-Bu vatandaş taleplerini analiz et ve uygun bir kategori başlığı öner.
+Bu vatandaş taleplerini analiz et ve VATANDAŞ DİLİNE UYGUN spesifik bir kategori başlığı öner.
 
 Örnek talepler:
 {examples}
 
-Lütfen bu taleplerin ortak temasını özetleyen kısa ve açık bir kategori başlığı ver.
-Başlık Türkçe olmalı ve maksimum 4-5 kelime olmalı.
+ÖNEMLİ KURALLAR:
+1. TEK KELİMELİK BAŞLIK YASAK (örn: "Geri dönüşüm", "Hayvan", "İmar")
+2. Genel başlık üretme (örn: "Genel Şikayet", "Çeşitli Talepler")
+3. Vatandaşın yazdığı dile sadık kal
+4. EN AZ 2 KELİME kullan (tercihen 3-4 kelime)
+5. Vatandaşın cümlesine yakın ifade olmalı
+6. Türkçe olmalı
+7. Belediye hizmetlerine uygun olmalı
+
+Örnekler:
+- "Çöp konteyneri dolu" ✅
+- "Geri dönüşüm torbası alınmamış" ✅
+- "Hasta kedi var" ✅
+- "Bina önü moloz kaldırılması" ✅
+- "İmar durumum hatalı" ✅
+- "Budama atıkları alınmamış" ✅
+- "Hız kesici yapılması" ✅
+
+YASAK ÖRNEKLER:
+- "Geri dönüşüm" ❌ (tek kelime)
+- "Hayvan" ❌ (tek kelime)
+- "İmar" ❌ (tek kelime)
+
 Sadece kategori başlığını ver, başka açıklama yapma.
 
 Kategori:"""
@@ -152,7 +173,7 @@ Bu taleplerin ortak noktası nedir? Kısa bir özet ver (maksimum 2 cümle):
             return self._generate_dummy_label(representative_texts)
     
     def _generate_ollama_label(self, texts: List[str]) -> str:
-        """Ollama ile kategori başlığı üretir"""
+        """Ollama ile kategori başlığı üretir - Ultra spesifik kategoriler için"""
         try:
             examples_text = "\n".join([f"- {text[:100]}..." if len(text) > 100 else f"- {text}" for text in texts])
             prompt = self.category_prompt_template.format(examples=examples_text)
@@ -162,16 +183,16 @@ Bu taleplerin ortak noktası nedir? Kısa bir özet ver (maksimum 2 cümle):
                 "prompt": prompt,
                 "stream": False,
                 "options": {
-                    "temperature": 0.3,
-                    "top_p": 0.9,
-                    "max_tokens": 50
+                    "temperature": 0.2,  # Daha düşük temperature - daha tutarlı
+                    "top_p": 0.8,
+                    "max_tokens": 60
                 }
             }
             
             response = requests.post(
                 f"{self.ollama_base_url}/api/generate",
                 json=payload,
-                timeout=30
+                timeout=45  # Daha uzun timeout
             )
             
             if response.status_code == 200:
@@ -180,8 +201,14 @@ Bu taleplerin ortak noktası nedir? Kısa bir özet ver (maksimum 2 cümle):
                 category = result.split('\n')[0].strip()
                 category = category.replace('Kategori:', '').replace('kategori:', '').strip()
                 
+                # Tek kelimelik başlıkları reddet
                 if category and len(category) > 3:
-                    return category
+                    words = category.split()
+                    if len(words) >= 2:  # En az 2 kelime olmalı
+                        return category
+                    else:
+                        logger.warning(f"Tek kelimelik başlık reddedildi: {category}")
+                        return self._generate_dummy_label(texts)
             
             logger.warning("Ollama'dan geçerli kategori alınamadı")
             return self._generate_dummy_label(texts)
@@ -196,7 +223,7 @@ Bu taleplerin ortak noktası nedir? Kısa bir özet ver (maksimum 2 cümle):
         return self._generate_dummy_label(texts)
     
     def _generate_dummy_label(self, texts: List[str]) -> str:
-        """Dummy kategori başlığı üretir"""
+        """Dummy kategori başlığı üretir - Ultra spesifik kategoriler için optimize edildi"""
         # Basit anahtar kelime analizi
         all_words = []
         for text in texts:
@@ -207,29 +234,126 @@ Bu taleplerin ortak noktası nedir? Kısa bir özet ver (maksimum 2 cümle):
         word_counts = Counter(all_words)
         
         # Stop words ve çok kısa kelimeleri filtrele
-        stop_words = {'bir', 'bu', 'da', 'de', 've', 'ki', 'mi', 'mu', 'mü', 'ile', 'için', 'var', 'yok'}
-        common_words = [word for word, count in word_counts.most_common(10) 
+        stop_words = {'bir', 'bu', 'da', 'de', 've', 'ki', 'mi', 'mu', 'mü', 'ile', 'için', 'var', 'yok', 'olan', 'olan', 'çok', 'daha', 'en', 'gibi'}
+        common_words = [word for word, count in word_counts.most_common(15) 
                        if len(word) > 2 and word not in stop_words]
         
-        # Kural tabanlı kategori belirleme
-        if any(word in ['sokak', 'yol', 'cadde', 'çukur', 'asfalt'] for word in common_words):
-            return "Yol ve Sokak Sorunları"
-        elif any(word in ['aydınlatma', 'lamba', 'ışık'] for word in common_words):
-            return "Aydınlatma Sorunları"
-        elif any(word in ['park', 'yeşil', 'ağaç', 'çiçek'] for word in common_words):
-            return "Park ve Yeşil Alan"
-        elif any(word in ['temizlik', 'çöp', 'kirli'] for word in common_words):
-            return "Temizlik Hizmetleri"
-        elif any(word in ['su', 'kanalizasyon', 'sızıntı'] for word in common_words):
-            return "Su ve Kanalizasyon"
-        elif any(word in ['trafik', 'işaret', 'park'] for word in common_words):
-            return "Trafik ve Ulaşım"
-        else:
-            # En sık geçen 2-3 kelimeyi birleştir
-            if common_words:
-                return " ".join(common_words[:2]).title() + " Talepleri"
+        # Ultra spesifik kategori belirleme - vatandaşın diline sadık kal
+        if any(word in ['çöp', 'konteyner', 'konteyneri'] for word in common_words):
+            if 'dolu' in common_words:
+                return "Çöp konteyneri dolu"
+            elif 'kırık' in common_words or 'bozuk' in common_words:
+                return "Çöp konteyneri kırık"
+            elif 'yok' in common_words or 'eksik' in common_words:
+                return "Çöp konteyneri yok"
+            elif 'taşma' in common_words or 'taşan' in common_words:
+                return "Çöp konteyneri taşmış"
             else:
-                return f"Kategori {random.randint(1, 100)}"
+                return "Çöp konteyneri sorunu"
+        
+        elif any(word in ['geri', 'dönüşüm', 'recycling'] for word in common_words):
+            if 'alınmamış' in common_words or 'alınmadı' in common_words:
+                return "Geri dönüşüm torbası alınmamış"
+            elif 'bırakılmamış' in common_words or 'bırakılmadı' in common_words:
+                return "Geri dönüşüm torbası bırakılmamış"
+            elif 'torbası' in common_words:
+                return "Geri dönüşüm torbası sorunu"
+            else:
+                return "Geri dönüşüm işlemi"
+        
+        elif any(word in ['tuvalet', 'wc', 'lavabo'] for word in common_words):
+            if 'kirli' in common_words or 'pis' in common_words:
+                return "Tuvaletler kirli"
+            elif 'bozuk' in common_words or 'kırık' in common_words:
+                return "Tuvaletler bozuk"
+            elif 'kapısı' in common_words:
+                return "Tuvalet kapısı bozuk"
+            else:
+                return "Tuvalet sorunu"
+        
+        elif any(word in ['sokak', 'yol', 'cadde'] for word in common_words):
+            if 'çukur' in common_words:
+                return "Sokakta çukur var"
+            elif 'bozuk' in common_words or 'kırık' in common_words:
+                return "Sokak bozuk"
+            elif 'temizlik' in common_words or 'kirli' in common_words:
+                return "Sokak temizliği"
+            elif 'moloz' in common_words:
+                return "Sokakta moloz var"
+            else:
+                return "Sokak sorunu"
+        
+        elif any(word in ['aydınlatma', 'lamba', 'ışık'] for word in common_words):
+            if 'yok' in common_words or 'sönük' in common_words:
+                return "Aydınlatma yok"
+            elif 'bozuk' in common_words or 'kırık' in common_words:
+                return "Aydınlatma bozuk"
+            elif 'sönük' in common_words:
+                return "Aydınlatma sönük"
+            else:
+                return "Aydınlatma sorunu"
+        
+        elif any(word in ['hayvan', 'köpek', 'kedi'] for word in common_words):
+            if 'ölü' in common_words or 'ölüsü' in common_words:
+                return "Hayvan ölüsü var"
+            elif 'sahipsiz' in common_words or 'başıboş' in common_words:
+                return "Sahipsiz hayvan"
+            elif 'hasta' in common_words:
+                return "Hasta hayvan var"
+            elif 'kuduz' in common_words:
+                return "Kuduz şüphesi var"
+            elif 'veteriner' in common_words:
+                return "Veteriner çağrısı"
+            else:
+                return "Hayvan sorunu"
+        
+        elif any(word in ['imar', 'tapu', 'ruhsat'] for word in common_words):
+            if 'hatalı' in common_words or 'yanlış' in common_words:
+                return "İmar durumu hatalı"
+            elif 'eksik' in common_words or 'yok' in common_words:
+                return "İmar belgesi eksik"
+            elif 'durumu' in common_words:
+                return "İmar durumu sorunu"
+            else:
+                return "İmar işlemi"
+        
+        elif any(word in ['su', 'kanalizasyon', 'sızıntı'] for word in common_words):
+            if 'sızıntı' in common_words:
+                return "Su sızıntısı var"
+            elif 'kesik' in common_words or 'yok' in common_words:
+                return "Su kesik"
+            elif 'basınç' in common_words:
+                return "Su basıncı düşük"
+            else:
+                return "Su sorunu"
+        
+        elif any(word in ['bina', 'moloz', 'eşya'] for word in common_words):
+            if 'moloz' in common_words:
+                return "Bina önü moloz kaldırılması"
+            elif 'eşya' in common_words:
+                return "Eski eşyaların alınması"
+            elif 'temizlik' in common_words:
+                return "Bina temizliği"
+            else:
+                return "Bina sorunu"
+        
+        else:
+            # En sık geçen spesifik kelimeleri birleştir - en az 2 kelime
+            if common_words:
+                # İlk 2-3 spesifik kelimeyi al
+                specific_words = [word for word in common_words[:4] if len(word) > 3]
+                if len(specific_words) >= 2:
+                    return " ".join(specific_words[:2]).title()
+                elif len(specific_words) == 1:
+                    # Tek kelime varsa ek kelime ekle
+                    return f"{specific_words[0].title()} sorunu"
+            
+            # Son çare: rastgele spesifik kategori
+            fallback_categories = [
+                "Genel talep", "Hizmet talebi", "Şikayet", "Bilgi talebi", 
+                "İşlem talebi", "Kontrol talebi", "Düzenleme talebi"
+            ]
+            return random.choice(fallback_categories)
     
     def generate_summary(self, representative_texts: List[str]) -> str:
         """Cluster için özet açıklama üretir"""
@@ -367,3 +491,121 @@ Bu taleplerin ortak noktası nedir? Kısa bir özet ver (maksimum 2 cümle):
             'largest_category': max(self.category_dict.items(), key=lambda x: x[1]['size'])[1] if self.category_dict else None,
             'categories_list': [(info['label'], info['size']) for info in self.category_dict.values()]
         }
+    
+    def detect_general_categories(self) -> Dict[str, List[str]]:
+        """Genel kategorileri tespit eder ve iyileştirme önerileri sunar"""
+        if not self.category_dict:
+            return {}
+        
+        general_categories = []
+        single_word_categories = []
+        specific_categories = []
+        
+        for cluster_id, info in self.category_dict.items():
+            category = info['label']
+            words = category.split()
+            
+            # Tek kelimelik kategoriler
+            if len(words) == 1:
+                single_word_categories.append(category)
+            # Genel kategoriler
+            elif any(word in category.lower() for word in ['sorunu', 'sorun', 'talebi', 'talepler', 'işlemi', 'işlemler']):
+                general_categories.append(category)
+            else:
+                specific_categories.append(category)
+        
+        return {
+            'general_categories': general_categories,
+            'single_word_categories': single_word_categories,
+            'specific_categories': specific_categories,
+            'general_count': len(general_categories),
+            'single_word_count': len(single_word_categories),
+            'specific_count': len(specific_categories),
+            'total_count': len(self.category_dict)
+        }
+    
+    def refine_general_categories(self) -> Dict[int, str]:
+        """Genel kategorileri daha spesifik hale getirir"""
+        if not self.category_dict:
+            return {}
+        
+        refined_categories = {}
+        
+        for cluster_id, info in self.category_dict.items():
+            category = info['label']
+            words = category.split()
+            
+            # Genel kategorileri tespit et
+            if len(words) == 1 or any(word in category.lower() for word in ['sorunu', 'sorun', 'talebi', 'talepler', 'işlemi', 'işlemler']):
+                # Temsili metinleri al
+                representative_texts = info['representative_texts']
+                
+                # Daha spesifik kategori üret
+                refined_category = self._generate_specific_category(representative_texts, category)
+                refined_categories[cluster_id] = refined_category
+                
+                logger.info(f"Kategori iyileştirildi: '{category}' → '{refined_category}'")
+        
+        return refined_categories
+    
+    def _generate_specific_category(self, texts: List[str], original_category: str) -> str:
+        """Genel kategoriden daha spesifik kategori üretir"""
+        # Basit anahtar kelime analizi
+        all_words = []
+        for text in texts:
+            words = text.lower().split()
+            all_words.extend(words)
+        
+        # En sık geçen kelimeleri bul
+        word_counts = Counter(all_words)
+        
+        # Stop words ve çok kısa kelimeleri filtrele
+        stop_words = {'bir', 'bu', 'da', 'de', 've', 'ki', 'mi', 'mu', 'mü', 'ile', 'için', 'var', 'yok', 'olan', 'olan', 'çok', 'daha', 'en', 'gibi'}
+        common_words = [word for word, count in word_counts.most_common(15) 
+                       if len(word) > 2 and word not in stop_words]
+        
+        # Orijinal kategoriden kelime al
+        original_words = original_category.lower().split()
+        
+        # Spesifik kategori belirleme
+        if 'sokak' in original_words:
+            if 'çukur' in common_words:
+                return "Sokakta çukur var"
+            elif 'bozuk' in common_words or 'kırık' in common_words:
+                return "Sokak bozuk"
+            elif 'temizlik' in common_words or 'kirli' in common_words:
+                return "Sokak temizliği"
+            else:
+                return "Sokak düzenlemesi"
+        
+        elif 'çöp' in original_words:
+            if 'konteyner' in common_words:
+                if 'dolu' in common_words:
+                    return "Çöp konteyneri dolu"
+                elif 'kırık' in common_words or 'bozuk' in common_words:
+                    return "Çöp konteyneri kırık"
+                elif 'yok' in common_words or 'eksik' in common_words:
+                    return "Çöp konteyneri yok"
+                else:
+                    return "Çöp konteyneri sorunu"
+            else:
+                return "Çöp toplama talebi"
+        
+        elif 'hayvan' in original_words:
+            if 'ölü' in common_words or 'ölüsü' in common_words:
+                return "Hayvan ölüsü var"
+            elif 'sahipsiz' in common_words or 'başıboş' in common_words:
+                return "Sahipsiz hayvan"
+            elif 'hasta' in common_words:
+                return "Hasta hayvan var"
+            else:
+                return "Hayvan bakım talebi"
+        
+        else:
+            # En sık geçen spesifik kelimeleri birleştir
+            if common_words:
+                specific_words = [word for word in common_words[:3] if len(word) > 3]
+                if len(specific_words) >= 2:
+                    return " ".join(specific_words[:2]).title()
+            
+            return original_category

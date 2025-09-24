@@ -47,17 +47,17 @@ class ClusterAnalyzer:
         
         logger.info(f"Clustering modu: {'GPU' if self.use_gpu else 'CPU'}")
         
-        # Clustering parametreleri
+        # Clustering parametreleri - Ultra spesifik kategoriler için optimize edildi
         self.kmeans_params = {
             'random_state': 42,
-            'n_init': 10,
-            'max_iter': 300
+            'n_init': 30,  # Çok daha fazla başlangıç noktası
+            'max_iter': 800  # Çok daha fazla iterasyon
         }
         
         self.hdbscan_params = {
-            'min_cluster_size': 10,
-            'min_samples': 5,
-            'cluster_selection_epsilon': 0.1
+            'min_cluster_size': 3,  # Vatandaş dili için optimize edildi
+            'min_samples': 2,  # Vatandaş dili için optimize edildi
+            'cluster_selection_epsilon': 0.02  # Vatandaş dili için optimize edildi
         }
     
     def build_faiss_index(self, embeddings: np.ndarray, index_type: str = "flat"):
@@ -196,18 +196,18 @@ class ClusterAnalyzer:
             return self.labels
     
     def _estimate_optimal_clusters(self, embeddings: np.ndarray) -> int:
-        """Optimal cluster sayısını tahmin eder"""
+        """Optimal cluster sayısını tahmin eder - Vatandaş dili spesifik kategoriler için optimize edildi"""
         n_samples = embeddings.shape[0]
         
-        # Kural tabanlı tahmin
+        # Vatandaş dili spesifik kategoriler için optimize edilmiş küme sayıları
         if n_samples < 50:
-            return max(2, n_samples // 10)
+            return max(12, n_samples // 3)  # Orta seviye küme
         elif n_samples < 500:
-            return max(5, n_samples // 20)
+            return max(25, n_samples // 5)  # Orta seviye küme
         elif n_samples < 5000:
-            return max(10, n_samples // 50)
+            return max(100, n_samples // 10)  # Orta seviye küme
         else:
-            return max(20, min(100, n_samples // 100))
+            return max(200, min(400, n_samples // 8))  # Orta seviye küme
     
     def find_similar_texts(self, query_embedding: np.ndarray, k: int = 10) -> List[Dict]:
         """Benzer metinleri bulur"""
