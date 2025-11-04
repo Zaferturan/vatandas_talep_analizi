@@ -15,6 +15,7 @@ from preprocessing import TextPreprocessor
 from embedding import EmbeddingGenerator
 from clustering import ClusterAnalyzer
 from labeling import CategoryLabeler
+from postprocessing import CategoryPostProcessor
 from utils import Logger, Timer, SystemMonitor
 
 # Logging konfigürasyonu
@@ -51,6 +52,9 @@ class VatandasAnalysisPipeline:
             model_name=self.config['labeling']['model_name']
         )
         
+        # Post-processing pipeline
+        self.postprocessor = CategoryPostProcessor()
+        
         # Sistem monitörü
         self.system_monitor = SystemMonitor()
         self.timer = Timer()
@@ -62,7 +66,7 @@ class VatandasAnalysisPipeline:
         """Varsayılan konfigürasyon"""
         return {
             'data': {
-                'sample_size': 1000,  # Test için küçük sample
+                'data_file': 'data/ACIKLAMALAR.parquet',  # Tam veri dosyası
                 'text_column': 'ACIKLAMA',
                 'enable_multi_label': False  # Multi-label desteği
             },
@@ -78,12 +82,12 @@ class VatandasAnalysisPipeline:
             },
             'labeling': {
                 'llm_model': 'ollama',  # dummy/ollama/openai
-                'model_name': 'gpt-oss:latest'
+                'model_name': 'nous-hermes2-mixtral:latest'  # Eksik dosyayı oluştur
             },
             'output': {
                 'save_embeddings': True,
                 'save_clusters': True,
-                'output_dir': '../output'
+                'output_dir': 'output/test_800k_full_analysis_20250929_084936'
             }
         }
     
@@ -154,10 +158,10 @@ class VatandasAnalysisPipeline:
         logger.info(f"Sistem durumu: CPU: {sys_info['cpu_percent']:.1f}%, "
                    f"RAM: {sys_info['memory_percent']:.1f}%")
         
-        # Veriyi yükle
+        # Tam veriyi yükle (sample_size yok)
         df = self.data_loader.load_parquet(
-            data_path, 
-            sample_size=self.config['data']['sample_size']
+            data_path,
+            sample_size=None  # Tam veriyi yükle
         )
         
         # Veri bilgilerini kaydet
@@ -280,8 +284,9 @@ class VatandasAnalysisPipeline:
             json_path = output_dir / 'category_dictionary.json'
             self.labeler.save_category_dictionary(str(json_path), format='json')
             
-            # CSV formatında da kaydet
-            csv_path = output_dir / 'category_dictionary.csv'
+            # CSV formatında da kaydet (model adıyla)
+            model_name = self.config['labeling']['model_name'].replace(':', '_').replace('/', '_')
+            csv_path = output_dir / f'categories_{model_name}.csv'
             self.labeler.save_category_dictionary(str(csv_path), format='csv')
         
         return labeled_df
@@ -428,7 +433,7 @@ class VatandasAnalysisPipeline:
 def main():
     """Ana fonksiyon"""
     # Varsayılan veri yolu
-    default_data_path = "../data/test_10k.parquet"
+    default_data_path = "data/ACIKLAMALAR.parquet"
     
     # Pipeline'ı çalıştır
     pipeline = VatandasAnalysisPipeline()

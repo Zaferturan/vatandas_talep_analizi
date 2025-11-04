@@ -196,18 +196,20 @@ class ClusterAnalyzer:
             return self.labels
     
     def _estimate_optimal_clusters(self, embeddings: np.ndarray) -> int:
-        """Optimal cluster sayısını tahmin eder - Vatandaş dili spesifik kategoriler için optimize edildi"""
+        """Optimal cluster sayısını tahmin eder - İyileştirilmiş küme sayısı"""
         n_samples = embeddings.shape[0]
         
-        # Vatandaş dili spesifik kategoriler için optimize edilmiş küme sayıları
+        # İyileştirilmiş küme sayısı hesaplama
         if n_samples < 50:
-            return max(12, n_samples // 3)  # Orta seviye küme
+            return max(8, n_samples // 4)  # Küçük veri setleri için
         elif n_samples < 500:
-            return max(25, n_samples // 5)  # Orta seviye küme
+            return max(20, n_samples // 6)  # Orta veri setleri için
+        elif n_samples < 1000:
+            return max(80, n_samples // 12)  # 1000 kayıt için ~80 küme
         elif n_samples < 5000:
-            return max(100, n_samples // 10)  # Orta seviye küme
+            return max(250, min(350, n_samples // 15))  # 5000 kayıt için 300-350 küme
         else:
-            return max(200, min(400, n_samples // 8))  # Orta seviye küme
+            return max(300, min(500, n_samples // 20))  # Büyük veri setleri için
     
     def find_similar_texts(self, query_embedding: np.ndarray, k: int = 10) -> List[Dict]:
         """Benzer metinleri bulur"""

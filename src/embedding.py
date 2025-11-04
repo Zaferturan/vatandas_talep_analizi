@@ -136,7 +136,25 @@ class EmbeddingGenerator:
             if response.status_code == 200:
                 embedding = response.json().get('embedding', [])
                 if embedding:
-                    return np.array(embedding, dtype=np.float32)
+                    # Embedding boyutunu kontrol et ve normalize et
+                    embedding_array = np.array(embedding, dtype=np.float32)
+                    
+                    # İlk embedding'de boyutu kaydet
+                    if not hasattr(self, '_embedding_dim') or self._embedding_dim is None:
+                        self._embedding_dim = len(embedding_array)
+                        self.embedding_dim = self._embedding_dim
+                        logger.info(f"Embedding boyutu belirlendi: {self._embedding_dim}")
+                    
+                    # Boyut tutarsızlığı varsa düzelt
+                    if len(embedding_array) != self._embedding_dim:
+                        if len(embedding_array) > self._embedding_dim:
+                            embedding_array = embedding_array[:self._embedding_dim]
+                        else:
+                            # Eksik boyutları sıfırla doldur
+                            padding = np.zeros(self._embedding_dim - len(embedding_array), dtype=np.float32)
+                            embedding_array = np.concatenate([embedding_array, padding])
+                    
+                    return embedding_array
             
             logger.warning(f"Ollama embedding hatası: {response.status_code}")
             return self._generate_dummy_embedding(text)
@@ -162,9 +180,12 @@ class EmbeddingGenerator:
 
     def _generate_dummy_embedding(self, text: str) -> np.ndarray:
         """Dummy embedding üretir (test için)"""
+        # Embedding boyutunu belirle
+        dim = self._embedding_dim if hasattr(self, '_embedding_dim') and self._embedding_dim else self.dummy_embedding_dim
+        
         # Metinden deterministik embedding oluştur
         np.random.seed(hash(text) % 2**32)
-        embedding = np.random.normal(0, 1, self.dummy_embedding_dim).astype(np.float32)
+        embedding = np.random.normal(0, 1, dim).astype(np.float32)
         
         # Normalize et
         norm = np.linalg.norm(embedding)

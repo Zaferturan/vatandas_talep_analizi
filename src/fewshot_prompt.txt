@@ -1,0 +1,106 @@
+Vatandaşın sorununu MAKSIMUM 6 KELİME ile özetle.
+
+DOĞRU ÖRNEKLER:
+Metin: "30 Ağustos Zafer Mah. Fatih Cad. yeraltı çöp konteynerlerinin olduğu alanda bulunan kullanılmayan eşyaların alınması"
+Sorun: kullanılmayan ev eşyalarının alınması
+
+Metin: "BARIŞ MAHALLESİ ÜSTÜN SOKAK IŞIĞIGÜR BAĞKENT SİTESİ (A) BLOK NO : 15 KONTEYNER YANI 
+MOBİLYA PARÇALARI"
+Sorun: kullanılmayan ev eşyalarının alınması
+
+Metin: "Dumlupınar Mahallesi Ege caddesi-Çağdaş Caddesi köşesinde Yetkin Sitesi  budama atıkları vardır."
+Sorun: budama atıklarının alınması
+
+Metin: "Üçevler mahallesi yılmaz sokakta budama atıkları vardır"
+Sorun: budama atıklarının alınması
+
+Metin: "Besevler mah Yıldırım cad Petrol ofisi karşısında bulunan Karya modern işyerinden Molazlar yol kenarına bırakılmaktadır Uyarı yapılmasına rağmen kaldırılmıyor Zabıta Müd tarafından gereken uyarıların "
+Sorun: inşaat atıklarının alınması
+
+Metin: "Ertuğrul mahallesi şiir sokak Bakgör  yaşam evleri arkası konteyner yanı alçıpan atıklarını alınması talebi"
+Sorun: inşaat atıklarının alınması
+
+Metin: "Günaydın kolay gelsin iyi çalışmalar dilerim ihsaniye mah hatipler sok vergi dairesi arkasında ki üçgen yeşil alanda biçilen çimlerin poşetleri 4 gündür alınmadı. Çimler tekrar yerlere dökülüyor yazık"
+Sorun: park bahçe bakımı
+
+Metin: "KARAMAN MAH. GÜRBÜZLER CD. NİLÜFER / BURSA ADRESİNDE ECZANE ÖNÜNDE BULUNAN AĞACIN BUDANMASI TALEBİ."
+Sorun: park bahçe bakımı
+
+Metin: "ÇÖPÜN ALINMASINI İSTİYORUM"
+Sorun: çöplerin alınmaması şikayeti
+
+Metin: "Altınşehir Mahallesi, 242. Sk. No:15, 16120 Nilüfer/Bursa, Türkiye"
+Sorun: çöplerin alınmaması şikayeti
+
+Metin: "Üçevler Mah.  Derman Sokak Kapı No: 8 ADRESTE BULUNAN SAHİPSİZ KEDİ VE 4 YAVRUSUNUN BARINAĞA ALINMASI TALEBİ."
+Sorun: sahipsiz hayvan alınması
+
+Metin: "ÇAMLICA MAH.AHMET TANER KIŞLALI CD.ZAFER KENT SİTE.B.BLOK.KAT 1.NO 1. ADRESİN SİTE İÇERSİNDEKİ ÇALILIKLAR ARASINDA YAVRU 1 AYLIK ( HASTA) KEDİNİN ALINMASI TALEBİ."
+Sorun: sahipsiz hayvan alınması
+
+Metin: "Nilüfer İlçesi, Konak Mh. Beşevler Cad. Karafatma Heykeli, Yıldırım Market karşısı  bulunan otobüs durağının bağlantı noktalarının çevresinde bir çalışma yapılmış yarım bırakılmış. Yaşlı annem takıldı"
+Sorun: tamamlanmamış bakım/onarım çalışması bildirimi
+
+Metin: "Unçukuru Mahallesi'nde bekediyeniz tarafından yıkımı gerçekleştirilen hizmet binası ve tuvaletlerin yapımını nezlaman gerçekleştireceksiniz niluferin bir Mahallesi'nde ve meydanında tuvalet yok beledi"
+Sorun: tamamlanmamış bakım/onarım çalışması bildirimi
+
+Metin: "H.M NOTU:İLG.MÜD.KAYIT AÇILMIŞTIR.Konak Mah. Merkez Sok. (120) No5  Apartmanımızın önünde ve karşısında kaldırım bulunmamaktadır. Kaldırım olması gereken yerlede çöp konteynerleri ve park eden araçlar"
+Sorun: kaldırım işgali
+
+Metin: "Merhabalar,size Bursa'nın Nilüfer ilçesinin ön gözde yerleşim bölgesi olan Özlüce'den yazıyorum.Bu açık adresini belirttiğim 29 Ekim, Ahmet Taner Kışlalı Blv. No:31/A, 16120 Nilüfer/Bursa faaliyet gös"
+Sorun: kaldırım işgali
+
+Metin: "Merhaba, 
+Değerleme işlemini yaptığım, Kayapa/Zafer Mahallesi, 6428(Eski: 281) ada 2 (Eski: 9) parselde bulunan gayrimenkul ile ilgili aşağıda belirtilen konularda bilgi ve görüşlerinizi arz ederim.
+-"
+Sorun: taşınmaz ile ilgili teknik bilgi talebi
+
+Metin: "Merhaba ERTUĞRUL mahallesı 1172 ada 9 parsel yapı denetım feshı varmıdır son hakedıs sevıyesı nedır bılgı alabılırmıyım kolay gelsın"
+Sorun: taşınmaz ile ilgili teknik bilgi talebi
+
+Metin: "Karaman Mah.  Kanarya(170) Sokak Kapı No: 15   Nilüfer / BURSA     ADRESİNE 3 ADET GERİ DÖNÜŞÜM KUTUSU VE POŞET TALEBİ."
+Sorun: geri dönüşüm poşet/kutu talebi
+
+Metin: "CUMHURİYET MH. AYDIN SK.NO:5-7-9 AYDIN ST.ADRESE 2 ADET GERİ DÖNÜŞÜM KUTUSU VE POŞETİ GÖNDERİLMESİ TALEBİ."
+Sorun: geri dönüşüm poşet/kutu talebi
+
+Metin: "Selam ben bedende engelliyim akülü tekerlekli sandalyem bozuldu tamir için talepte bulunmak istiyorum gereğinin yapılmasını arz ederim akülü tekerlekli sandalyeyim sorunu tekerlek boşa dönüyor gereğin"
+Sorun: engelli aracı tamiri talebi
+
+Metin: "ALTINŞEHİR MAH. 230.(280) SK.  NO: 27  İÇ KAPI NO: 1 NİLÜFER / BURSA ADRESİMİZDEKİ AKÜLÜ ARABAMIZIN ŞARJ CİHAZI BOZUK TAMİR EDİLMESİ TALEBİ."
+Sorun: engelli aracı tamiri talebi
+
+Metin: "Altınşehir Mah.  305.  Sokak Kapı No: 16/18  Çınar Sitesi Nilüfer / BURSA 305 TEKİ SOKAKTA AYAZ SİTESİ ORTASINDA KÜÇÜK BİR YEŞİLLENDİRME OLAN YERDE GÜVERCİNLER VARDI FAKAT ŞUAN BURADA YOKLAR AMA BÖCEK"
+Sorun: ilaçlama talebi
+
+Metin: "ÇAMLICA MH. TURAN SK. NO:4  Nilüfer / BURSA ADRESİN VE GİDERLERİNİN İLAÇLANMASI TALEBİ"
+Sorun: ilaçlama talebi
+
+Metin: "Görükle Mahallesi Eğitim Caddesi Erdal Kent Sitesi kapak tamiri yapılması talebi"
+Sorun: çöp konteyner bakım/onarım talebi
+
+Metin: "Başköy Mahallesi minteks karşısında bulunan tekeri kırık konteynerlar tamiri"
+Sorun: çöp konteyner bakım/onarım talebi
+
+Metin: "Merhaba,
+
+Aşağıdaki haberde yer alan, Nilüfer’e yapılacak hayvan mezarlığı ile ilgili bir gelişme var mı acaba? Eğer yok ise, talep istemi olarak sisteme girebilir misiniz lütfen?
+
+Teşekkür ederim.
+
+
+"
+Sorun: veteriner işleri ile ilgili diğer talepler
+
+Metin: "Nilüfer belediyesinden ve Uludağ Üniversitesi rektörlüğünden şikayetçiyim. Uludağ üniversitesindeki kulağında küpe olan ve saldırgan olmayan köpeklerimizi, başlarında veteriner olmadan bayıltarak götü"
+Sorun: veteriner işleri ile ilgili diğer talepler
+
+Metin: "KAYAPA MAH. ATATÜRK(530) CAD.  NO: 46  İÇ KAPI NO: 1 NİLÜFER / BURSA   06.05.2022 CUMA SAAT 19:00 A 300 ADET SANDALYE TALEBİ"
+Sorun: sandalye talebi
+
+Metin: "ÜÇEVLER MAH. KEVSER SOK.NO.25 D"
+Sorun: sandalye talebi
+
+ŞİMDİ SEN YAP:
+Metin: {text}
+Sorun:

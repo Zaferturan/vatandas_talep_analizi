@@ -1,0 +1,100 @@
+#!/usr/bin/env python3
+"""
+Doğru CSV Birleştirme Scripti
+8 modelin çıktılarını tek bir CSV'de birleştirir.
+"""
+
+import pandas as pd
+import logging
+from pathlib import Path
+
+logger = logging.getLogger(__name__)
+
+def merge_all_csvs_correctly():
+    """Tüm CSV dosyalarını doğru şekilde birleştirir"""
+    
+    # CSV dosya adları ve model adları
+    csv_files = [
+        ('categories_llama3_latest.csv', 'llama3_latest'),
+        ('categories_llava_latest.csv', 'llava_latest'), 
+        ('categories_gemma_latest.csv', 'gemma_latest'),
+        ('categories_qwen2.5-coder_latest.csv', 'qwen2.5-coder_latest'),
+        ('categories_deepseek-llm_7b-chat.csv', 'deepseek-llm_7b-chat'),
+        ('categories_mixtral_latest.csv', 'mixtral_latest'),
+        ('categories_gpt-oss_latest.csv', 'gpt-oss_latest'),
+        ('categories_nous-hermes2-mixtral_latest.csv', 'nous-hermes2-mixtral_latest')
+    ]
+    
+    output_dir = Path("output/test_800k_full_analysis_20250929_084936")
+    
+    logger.info("=== CSV DOSYALARINI DOĞRU ŞEKİLDE BİRLEŞTİRİYOR ===")
+    
+    all_dfs = []
+    for csv_file, model_name in csv_files:
+        csv_path = output_dir / csv_file
+        if csv_path.exists():
+            df = pd.read_csv(csv_path)
+            df['source_model'] = model_name
+            all_dfs.append(df)
+            logger.info(f"Yüklendi: {csv_file} ({len(df)} kategori) -> {model_name}")
+        else:
+            logger.warning(f"Dosya bulunamadı: {csv_path}")
+    
+    if not all_dfs:
+        raise ValueError("Hiç CSV dosyası bulunamadı!")
+    
+    # Birleştir
+    merged_df = pd.concat(all_dfs, ignore_index=True)
+    
+    # NaN değerleri temizle
+    merged_df = merged_df.dropna(subset=['category'])
+    merged_df['category'] = merged_df['category'].astype(str)
+    
+    logger.info(f"Toplam {len(merged_df)} kategori birleştirildi")
+    
+    # Kaydet
+    output_file = output_dir / "merged_all_categories_correct.csv"
+    merged_df.to_csv(output_file, index=False, encoding='utf-8')
+    
+    logger.info(f"Doğru birleştirilmiş CSV kaydedildi: {output_file}")
+    
+    # Özet bilgi
+    logger.info(f"Toplam kayıt: {len(merged_df)}")
+    logger.info(f"Benzersiz kategori: {merged_df['category'].nunique()}")
+    logger.info(f"Model sayısı: {merged_df['source_model'].nunique()}")
+    
+    # Model bazında sayım
+    logger.info("\nModel bazında kategori sayıları:")
+    for model in merged_df['source_model'].unique():
+        count = len(merged_df[merged_df['source_model'] == model])
+        logger.info(f"- {model}: {count} kategori")
+    
+    return merged_df
+
+def main():
+    """Ana fonksiyon"""
+    logging.basicConfig(
+        level=logging.INFO,
+        format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
+        handlers=[
+            logging.FileHandler('merge_csvs_correct.log'),
+            logging.StreamHandler()
+        ]
+    )
+    
+    merged_df = merge_all_csvs_correctly()
+    
+    # İlk 10 kategoriyi göster
+    logger.info("\nİlk 10 kategori:")
+    for i, category in enumerate(merged_df['category'].value_counts().head(10).index):
+        count = merged_df['category'].value_counts().head(10).iloc[i]
+        logger.info(f"{i+1}. {category} ({count} kayıt)")
+
+if __name__ == "__main__":
+    main()
+
+
+
+
+
+

@@ -326,3 +326,81 @@ def format_duration(seconds: float) -> str:
     else:
         hours = seconds / 3600
         return f"{hours:.1f} saat"
+
+
+# Zero-shot kategorizasyon için yeni fonksiyonlar
+import pandas as pd
+from pathlib import Path
+import gc
+
+
+def load_parquet(file_path: str) -> pd.DataFrame:
+    """Parquet dosyasını yükler"""
+    return pd.read_csv(file_path) if file_path.endswith('.csv') else pd.read_parquet(file_path)
+
+
+def clean_text(text: str) -> str:
+    """Metin temizleme"""
+    if pd.isna(text):
+        return ""
+    
+    text = str(text)
+    text = text.strip()
+    
+    # Çoklu boşlukları tek boşluk yap
+    import re
+    text = re.sub(r'\s+', ' ', text)
+    
+    return text
+
+
+def save_checkpoint(data: pd.DataFrame, batch_num: int, output_dir: Path):
+    """Checkpoint kaydet"""
+    checkpoint_file = output_dir / f"checkpoint_{batch_num:03d}.csv"
+    data.to_csv(checkpoint_file, index=False)
+
+
+def estimate_time_remaining(processed: int, total: int, elapsed: float) -> float:
+    """Kalan süre tahmini (saat)"""
+    if processed == 0:
+        return 0.0
+    
+    rate = processed / elapsed  # kayıt/saniye
+    remaining = (total - processed) / rate  # saniye
+    return remaining / 3600  # saat
+
+
+def create_output_dir() -> Path:
+    """Timestamp'li çıkış klasörü oluştur"""
+    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    output_dir = Path(f"output/zero_shot_{timestamp}")
+    output_dir.mkdir(parents=True, exist_ok=True)
+    return output_dir
+
+
+def setup_logging(log_file: Path) -> logging.Logger:
+    """Logging setup"""
+    logger = logging.getLogger('zero_shot')
+    logger.setLevel(logging.INFO)
+    
+    # Handler yoksa ekle
+    if not logger.handlers:
+        # File handler
+        file_handler = logging.FileHandler(log_file, encoding='utf-8')
+        file_handler.setLevel(logging.INFO)
+        
+        # Console handler
+        console_handler = logging.StreamHandler()
+        console_handler.setLevel(logging.INFO)
+        
+        # Formatter
+        formatter = logging.Formatter(
+            '%(asctime)s - %(name)s - %(levelname)s - %(message)s'
+        )
+        file_handler.setFormatter(formatter)
+        console_handler.setFormatter(formatter)
+        
+        logger.addHandler(file_handler)
+        logger.addHandler(console_handler)
+    
+    return logger

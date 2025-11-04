@@ -40,14 +40,14 @@ Bu vatandaş taleplerini analiz et ve VATANDAŞ DİLİNE UYGUN spesifik bir kate
 
 ÖNEMLİ KURALLAR:
 1. TEK KELİMELİK BAŞLIK YASAK (örn: "Geri dönüşüm", "Hayvan", "İmar")
-2. Genel başlık üretme (örn: "Genel Şikayet", "Çeşitli Talepler")
+2. Genel başlık üretme (örn: "Genel Şikayet", "Çeşitli Talepler", "Sokak sorunu", "Park Sorunları")
 3. Vatandaşın yazdığı dile sadık kal
 4. EN AZ 2 KELİME kullan (tercihen 3-4 kelime)
 5. Vatandaşın cümlesine yakın ifade olmalı
 6. Türkçe olmalı
 7. Belediye hizmetlerine uygun olmalı
 
-Örnekler:
+ÖRNEKLER:
 - "Çöp konteyneri dolu" ✅
 - "Geri dönüşüm torbası alınmamış" ✅
 - "Hasta kedi var" ✅
@@ -55,11 +55,17 @@ Bu vatandaş taleplerini analiz et ve VATANDAŞ DİLİNE UYGUN spesifik bir kate
 - "İmar durumum hatalı" ✅
 - "Budama atıkları alınmamış" ✅
 - "Hız kesici yapılması" ✅
+- "Kedi Evleri Yapımı" ✅
+- "Veraset Bildirimi" ✅
 
 YASAK ÖRNEKLER:
 - "Geri dönüşüm" ❌ (tek kelime)
 - "Hayvan" ❌ (tek kelime)
 - "İmar" ❌ (tek kelime)
+- "Sokak sorunu" ❌ (çok genel)
+- "Park Sorunları" ❌ (çok genel)
+- "Sayın Olarak" ❌ (anlamsız)
+- "Caddesi Mahallesi" ❌ (anlamsız)
 
 Sadece kategori başlığını ver, başka açıklama yapma.
 
@@ -192,7 +198,7 @@ Bu taleplerin ortak noktası nedir? Kısa bir özet ver (maksimum 2 cümle):
             response = requests.post(
                 f"{self.ollama_base_url}/api/generate",
                 json=payload,
-                timeout=45  # Daha uzun timeout
+                timeout=60  # Timeout artırıldı
             )
             
             if response.status_code == 200:
@@ -201,11 +207,15 @@ Bu taleplerin ortak noktası nedir? Kısa bir özet ver (maksimum 2 cümle):
                 category = result.split('\n')[0].strip()
                 category = category.replace('Kategori:', '').replace('kategori:', '').strip()
                 
-                # Tek kelimelik başlıkları reddet
+                # Tek kelimelik ve anlamsız başlıkları reddet
                 if category and len(category) > 3:
                     words = category.split()
                     if len(words) >= 2:  # En az 2 kelime olmalı
-                        return category
+                        if not self._is_meaningless_category(category):
+                            return category
+                        else:
+                            logger.warning(f"Anlamsız başlık reddedildi: {category}")
+                            return self._generate_dummy_label(texts)
                     else:
                         logger.warning(f"Tek kelimelik başlık reddedildi: {category}")
                         return self._generate_dummy_label(texts)
@@ -222,20 +232,33 @@ Bu taleplerin ortak noktası nedir? Kısa bir özet ver (maksimum 2 cümle):
         logger.debug("OpenAI kategori üretimi simülasyonu")
         return self._generate_dummy_label(texts)
     
+    def _is_meaningless_category(self, category: str) -> bool:
+        """Anlamsız kategorileri tespit eder"""
+        meaningless_patterns = [
+            'sayın olarak', 'caddesi mahallesi', 'nilüfer olarak', 'üçevler bursa',
+            'asfalt 2020', 'talebi letti', 'olarak lütfen', 'bulunan ederim',
+            'işlem belediye', 'adresi gereği', 'mahallesi yeni', 'bariş talebi',
+            'talebi sultan', 'bursa inşaat', 'kulvar havuz', 'gümüştepe 5106',
+            'apartman apartmanın', 'çali talebi', 'barbaros talebi', 'konak talep'
+        ]
+        
+        category_lower = category.lower()
+        return any(pattern in category_lower for pattern in meaningless_patterns)
+
     def _generate_dummy_label(self, texts: List[str]) -> str:
-        """Dummy kategori başlığı üretir - Ultra spesifik kategoriler için optimize edildi"""
+        """Dummy kategori başlığı üretir - Vatandaş dili spesifik kategoriler için optimize edildi"""
         # Basit anahtar kelime analizi
         all_words = []
         for text in texts:
             words = text.lower().split()
             all_words.extend(words)
-        
+
         # En sık geçen kelimeleri bul
         word_counts = Counter(all_words)
-        
+
         # Stop words ve çok kısa kelimeleri filtrele
         stop_words = {'bir', 'bu', 'da', 'de', 've', 'ki', 'mi', 'mu', 'mü', 'ile', 'için', 'var', 'yok', 'olan', 'olan', 'çok', 'daha', 'en', 'gibi'}
-        common_words = [word for word, count in word_counts.most_common(15) 
+        common_words = [word for word, count in word_counts.most_common(15)
                        if len(word) > 2 and word not in stop_words]
         
         # Ultra spesifik kategori belirleme - vatandaşın diline sadık kal
@@ -458,16 +481,22 @@ Bu taleplerin ortak noktası nedir? Kısa bir özet ver (maksimum 2 cümle):
                 json.dump(category_dict, f, ensure_ascii=False, indent=2)
             
         elif format.lower() == 'csv':
-            # CSV formatında kaydet
+            # CSV formatında kaydet (category,count,percentage)
             csv_data = []
+            total_items = sum(info['item_count'] for info in category_dict['categories'].values())
+            
             for cluster_id, info in category_dict['categories'].items():
+                percentage = (info['item_count'] / total_items) * 100
+                # Çift tırnakları kaldır
+                category_name = info['name'].strip('"')
                 csv_data.append({
-                    'cluster_id': cluster_id,
-                    'category_name': info['name'],
-                    'description': info['description'],
-                    'item_count': info['item_count'],
-                    'examples': '; '.join(info['examples'])
+                    'category': category_name,
+                    'count': info['item_count'],
+                    'percentage': round(percentage, 1)
                 })
+            
+            # Count'a göre sırala (büyükten küçüğe)
+            csv_data.sort(key=lambda x: x['count'], reverse=True)
             
             df = pd.DataFrame(csv_data)
             df.to_csv(file_path, index=False, encoding='utf-8')
@@ -523,6 +552,37 @@ Bu taleplerin ortak noktası nedir? Kısa bir özet ver (maksimum 2 cümle):
             'specific_count': len(specific_categories),
             'total_count': len(self.category_dict)
         }
+    
+    def merge_similar_categories(self) -> Dict[int, str]:
+        """Benzer genel kategorileri birleştirir"""
+        if not self.category_dict:
+            return {}
+        
+        # Genel kategori grupları
+        category_groups = {
+            'Sokak sorunu': ['Sokak Temizliği', 'Sokak Asfaltı', 'Sokak Tadilatı', 'Sokak Düzeni'],
+            'Çöp sorunu': ['Çöp toplama talebi', 'Çöp Alınması Talebi', 'Çöp Toplama Sorunları', 'Çöp Alınmama Sorunu'],
+            'Park sorunu': ['Park Sorunları', 'Park bakım eksikliği', 'Park Alanı Düzenlemesi'],
+            'Atık sorunu': ['Atık Alınması Talebi', 'Atık kaldırma', 'Atık Temizliği', 'Atıkların Alınması'],
+            'Konteyner sorunu': ['Çöp konteyneri sorunu', 'Konteyner ve Atık', 'Konteyner Atık Temizliği']
+        }
+        
+        merged_categories = {}
+        
+        for cluster_id, info in self.category_dict.items():
+            category = info['label']
+            
+            # Hangi gruba ait olduğunu kontrol et
+            for group_name, patterns in category_groups.items():
+                if any(pattern.lower() in category.lower() for pattern in patterns):
+                    merged_categories[cluster_id] = group_name
+                    logger.info(f"Kategori birleştirildi: '{category}' → '{group_name}'")
+                    break
+            else:
+                # Grup bulunamadı, orijinal kategoriyi koru
+                merged_categories[cluster_id] = category
+        
+        return merged_categories
     
     def refine_general_categories(self) -> Dict[int, str]:
         """Genel kategorileri daha spesifik hale getirir"""
